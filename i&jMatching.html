@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Word Matching Game — Vocabulary I–J</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: Inter, sans-serif;
+      background: #fffde7;
+      margin: 0; padding: 20px;
+      color: #111827;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .game {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .column {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      min-height: 500px;
+    }
+    .word, .definition {
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #f9fafb;
+      cursor: grab;
+    }
+    .definition {
+      background: #f3f4f6;
+      min-height: 50px;
+    }
+    .definition.correct {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .definition.incorrect {
+      animation: shake 0.3s;
+      background: #fee2e2;
+      border-color: #dc2626;
+    }
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+    .status {
+      text-align: center;
+      margin-top: 20px;
+      font-weight: 600;
+    }
+    button {
+      display: block;
+      margin: 20px auto;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Word Matching Game — Vocabulary I–J</h1>
+  <div class="game">
+    <div class="column" id="words"></div>
+    <div class="column" id="definitions"></div>
+  </div>
+  <div class="status" id="status">Matches: 0</div>
+  <button id="nextBtn" onclick="nextRound()">Next Round</button>
+  <button onclick="resetGame()">Restart Game</button>
+
+<script>
+const CARDS = [
+  {w:"Identify", d:"Pick out, recognise something specific"},
+  {w:"Ideology", d:"A set of ideas or beliefs."},
+  {w:"Ignorant", d:"Not knowing something"},
+  {w:"Illustrate", d:"To show or explain something clearly, often using examples, pictures, or stories"},
+  {w:"Immigrate", d:"To move to another country to live there permanently"},
+  {w:"Implement", d:"To put a plan or idea into action"},
+  {w:"Implicate", d:"To show that someone is involved in something bad or wrong; to suggest something indirectly"},
+  {w:"Implicit", d:"Suggested but not directly said."},
+  {w:"Imply", d:"To suggest something without saying it directly"},
+  {w:"Impose", d:"To force something on someone (like rules, ideas, or taxes)"},
+  {w:"Improve", d:"Make better"},
+  {w:"Incentive", d:"Something that encourages action"},
+  {w:"Incidence", d:"How often something happens"},
+  {w:"Incline", d:"To have a tendency toward something."},
+  {w:"Income", d:"Money that comes in regularly, earnings"},
+  {w:"Incorporate", d:"To include something as part of a larger whole"},
+  {w:"Index", d:"A list or number used to measure or organise"},
+  {w:"Indicate", d:"Point out or show"},
+  {w:"Induce", d:"To cause something to happen."},
+  {w:"Inevitable", d:"Certain to happen; unavoidable."},
+  {w:"Infer", d:"To guess something based on evidence."},
+  {w:"Inference", d:"A conclusion based on evidence"},
+  {w:"Infrastructure", d:"The basic systems a place needs, like roads, power, and water."},
+  {w:"Inherent", d:"Naturally a part of something."},
+  {w:"Inhibit", d:"To stop or slow down something"},
+  {w:"Initial", d:"Happening at the beginning; first"},
+  {w:"Initiate", d:"To start something"},
+  {w:"Innovate", d:"To create new ideas or ways of doing things."},
+  {w:"Insert", d:"To put something into something else."},
+  {w:"Insight", d:"A deep understanding of something."},
+  {w:"Inspect", d:"To look at something carefully."},
+  {w:"Instance", d:"A specific example or case of something"},
+  {w:"Institute", d:"An organisation for learning or research"},
+  {w:"Instruct", d:"To teach or give directions"},
+  {w:"Integral", d:"Necessary and important as part of a whole."},
+  {w:"Integrate", d:"To combine things so they work together or become a whole"},
+  {w:"Integrity", d:"Honesty and strong moral principles."},
+  {w:"Intelligent", d:"Smart and able to learn well"},
+  {w:"Intense", d:"Very strong or extreme."},
+  {w:"Interact", d:"To talk or work together with someone or something"},
+  {w:"Intermediate", d:"In the middle level, not beginner or advanced."},
+  {w:"Internal", d:"Inside something (not outside)"},
+  {w:"Interpret", d:"Explain the meaning of"},
+  {w:"Interval", d:"A short time between two things"},
+  {w:"Intervene", d:"To step in and try to change a situation."},
+  {w:"Intrinsic", d:"Naturally part of something; built-in."},
+  {w:"Invest", d:"To put money, time, or effort into something to get a result"},
+  {w:"Investigate", d:"To study or look into something carefully to find out the facts"},
+  {w:"Invoke", d:"To call on something, like a law, rule, or memory."},
+  {w:"Involve", d:"To include or take part in something"},
+  {w:"Isolate", d:"To keep something separate from others."},
+  {w:"Justify", d:"To give good reasons for something; to explain why something is right or fair"}
+];
+
+let currentRound = 1;
+const totalRounds = 3;
+let matches = 0;
+let roundCards = [];
+
+function shuffle(arr) {
+  return arr.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+}
+
+function getRoundCards(round) {
+  const chunkSize = Math.ceil(CARDS.length / totalRounds);
+  const start = (round - 1) * chunkSize;
+  return CARDS.slice(start, start + chunkSize);
+}
+
+function initGame() {
+  document.getElementById('words').innerHTML = '';
+  document.getElementById('definitions').innerHTML = '';
+  matches = 0;
+  updateStatus();
+
+  roundCards = getRoundCards(currentRound);
+  const shuffledDefs = shuffle([...roundCards]);
+
+  roundCards.forEach(card => {
+    let wordDiv = document.createElement('div');
+    wordDiv.className = 'word';
+    wordDiv.textContent = card.w;
+    wordDiv.draggable = true;
+    wordDiv.dataset.word = card.w;
+    wordDiv.addEventListener('dragstart', dragStart);
+    document.getElementById('words').appendChild(wordDiv);
+  });
+
+  shuffledDefs.forEach(card => {
+    let defDiv = document.createElement('div');
+    defDiv.className = 'definition';
+    defDiv.textContent = card.d;
+    defDiv.dataset.word = card.w;
+    defDiv.addEventListener('dragover', dragOver);
+    defDiv.addEventListener('drop', drop);
+    document.getElementById('definitions').appendChild(defDiv);
+  });
+
+  document.getElementById('nextBtn').style.display = 'none';
+}
+
+function dragStart(e) {
+  e.dataTransfer.setData('text/plain', e.target.dataset.word);
+}
+
+function dragOver(e) {
+  e.preventDefault();
+}
+
+function drop(e) {
+  e.preventDefault();
+  let draggedWord = e.dataTransfer.getData('text/plain');
+  let targetWord = e.target.dataset.word;
+
+  if (draggedWord === targetWord) {
+    e.target.classList.add('correct');
+    e.target.textContent = draggedWord + " — " + e.target.textContent;
+    matches++;
+    updateStatus();
+    let draggedEl = document.querySelector(`.word[data-word="${draggedWord}"]`);
+    if (draggedEl) draggedEl.remove();
+
+    if (matches === roundCards.length) {
+      if (currentRound < totalRounds) {
+        document.getElementById('nextBtn').style.display = 'block';
+      } else {
+        document.getElementById('status').textContent = "🎉 All rounds complete! Great job!";
+      }
+    }
+  } else {
+    e.target.classList.add('incorrect');
+    setTimeout(() => e.target.classList.remove('incorrect'), 400);
+  }
+}
+
+function updateStatus() {
+  document.getElementById('status').textContent = `Round ${currentRound}/${totalRounds} — Matches: ${matches} / ${roundCards.length}`;
+}
+
+function nextRound() {
+  if (currentRound < totalRounds) {
+    currentRound++;
+    initGame();
+  }
+}
+
+function resetGame() {
+  currentRound = 1;
+  initGame();
+}
+
+initGame();
+</script>
+</body>
+</html>
